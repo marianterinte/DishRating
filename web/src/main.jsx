@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { deleteDish, loadDishes } from './dishes.js'
+import { deleteDish, loadDish, loadDishes } from './dishes.js'
 
 function App() {
   const [dishes, setDishes] = useState(null)
@@ -35,7 +35,7 @@ function App() {
     {deleteError && <p role="alert">{deleteError}</p>}
     {failed ? <p role="alert">The dishes could not be loaded.</p> : dishes === null ? <p role="status">Loading dishes.</p>
       : dishes.length === 0 ? <p>No dishes yet.</p> : <ul>{dishes.map(dish => <li key={dish.id}>
-        {dish.name}{' '}
+        <a href={`/dishes/${encodeURIComponent(dish.id)}`}>{dish.name}</a>{' '}
         <button type="button" aria-label={`Delete ${dish.name}`} disabled={deletingId !== null} onClick={() => handleDelete(dish)}>
           {deletingId === dish.id ? 'Deleting.' : 'Delete'}
         </button>
@@ -43,4 +43,36 @@ function App() {
   </main>
 }
 
-createRoot(document.getElementById('root')).render(<App />)
+function DishDetails({ id }) {
+  const [result, setResult] = useState({ status: 'loading' })
+
+  useEffect(() => {
+    const abort = new AbortController()
+    loadDish(id, path => fetch(path, { signal: abort.signal })).then(dish => {
+      if (!abort.signal.aborted) {
+        setResult(dish === null ? { status: 'missing' } : { status: 'loaded', dish })
+      }
+    }, () => {
+      if (!abort.signal.aborted) setResult({ status: 'failed' })
+    })
+    return () => abort.abort()
+  }, [id])
+
+  return <main>
+    <h1>DishRating</h1>
+    <p><a href="/">Back to the dish list</a></p>
+    {result.status === 'loading' && <p role="status">Loading dish.</p>}
+    {result.status === 'missing' && <p role="alert">Dish not found.</p>}
+    {result.status === 'failed' && <p role="alert">The dish could not be loaded.</p>}
+    {result.status === 'loaded' && <>
+      <h2>{result.dish.name}</h2>
+      {result.dish.id != null && <dl>
+        <dt>Dish ID</dt>
+        <dd>{result.dish.id}</dd>
+      </dl>}
+    </>}
+  </main>
+}
+
+const detailRoute = /^\/dishes\/([^/]+)\/?$/.exec(window.location.pathname)
+createRoot(document.getElementById('root')).render(detailRoute ? <DishDetails id={detailRoute[1]} /> : <App />)
