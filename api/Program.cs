@@ -22,6 +22,15 @@ app.MapGet("/api/dishes", () =>
     }
 });
 
+app.MapGet("/api/dishes/{id:int}", IResult (int id) =>
+{
+    lock (dishesLock)
+    {
+        var dish = dishes.Find(dish => dish.id == id);
+        return dish is null ? Results.NotFound() : Results.Ok(dish);
+    }
+});
+
 app.MapDelete("/api/dishes/{id:int}", (int id) =>
 {
     lock (dishesLock)
