@@ -32,7 +32,6 @@ app.MapDelete("/api/dishes/{id:int}", (int id) =>
             return Results.NotFound();
         }
 
-        // Persist the deletion before changing the shared in-memory list.
         var nextDeletedIds = new HashSet<int>(deletedIds) { id };
         var tempPath = deletedIdsPath + ".tmp";
         File.WriteAllText(tempPath, JsonSerializer.Serialize(nextDeletedIds));
