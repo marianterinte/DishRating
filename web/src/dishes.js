@@ -5,3 +5,13 @@ export async function loadDishes(fetcher = fetch) {
   if (!Array.isArray(dishes)) throw new Error('The API returned an invalid dish list.')
   return dishes
 }
+
+export async function createDish(name, fetcher = fetch) {
+  const response = await fetcher('/api/dishes', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name }),
+  })
+  if (!response.ok) throw new Error('The dish could not be created.')
+  return response.json()
+}
