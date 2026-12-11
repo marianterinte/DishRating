@@ -10,29 +10,59 @@ var seedDishes = new[]
 };
 var deletedIdsPath = Path.Combine(app.Environment.ContentRootPath, ".dishrating-deleted-ids.json");
 var deletedIds = LoadDeletedIds(deletedIdsPath);
-var dishes = seedDishes.Where(dish => !deletedIds.Contains(dish.id)).ToList();
+var dishes = seedDishes.Where(dish => !deletedIds.Contains(dish.id)).Select(d => new Dish(d.id, d.name)).ToList();
 var dishesLock = new object();
+var nextDishId = dishes.Any() ? dishes.Max(d => d.Id) + 1 : 1;
 
 app.MapGet("/api/health", () => new { status = "ok" });
+
 app.MapGet("/api/dishes", () =>
 {
     lock (dishesLock)
     {
-        return dishes.ToArray();
+        return dishes.Select(d => new { id = d.Id, name = d.Name }).ToArray();
     }
+});
+
+app.MapPost("/api/dishes", async (HttpRequest request) =>
+{
+    DishRequest? body;
+    try
+    {
+        body = await request.ReadFromJsonAsync<DishRequest>();
+    }
+    catch
+    {
+        return Results.BadRequest(new { error = "Invalid JSON body." });
+    }
+
+    var name = body?.Name?.Trim();
+    if (string.IsNullOrWhiteSpace(name))
+    {
+        return Results.BadRequest(new { error = "Dish name is required." });
+    }
+
+    Dish created;
+    lock (dishesLock)
+    {
+        var id = nextDishId++;
+        created = new Dish(id, name);
+        dishes.Add(created);
+    }
+
+    return Results.Created($"/api/dishes/{created.Id}", new { id = created.Id, name = created.Name });
 });
 
 app.MapDelete("/api/dishes/{id:int}", (int id) =>
 {
     lock (dishesLock)
     {
-        var index = dishes.FindIndex(dish => dish.id == id);
+        var index = dishes.FindIndex(dish => dish.Id == id);
         if (index < 0)
         {
             return Results.NotFound();
         }
 
-        // Persist the deletion before changing the shared in-memory list.
         var nextDeletedIds = new HashSet<int>(deletedIds) { id };
         var tempPath = deletedIdsPath + ".tmp";
         File.WriteAllText(tempPath, JsonSerializer.Serialize(nextDeletedIds));
@@ -56,4 +86,11 @@ static HashSet<int> LoadDeletedIds(string path)
     {
         return new HashSet<int>();
     }
+}
+
+record Dish(int Id, string Name);
+
+class DishRequest
+{
+    public string? Name { get; set; }
 }
