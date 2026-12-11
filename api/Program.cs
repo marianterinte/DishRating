@@ -5,8 +5,8 @@ var app = builder.Build();
 
 var seedDishes = new[]
 {
-    new { id = 1, name = "Tomato soup" },
-    new { id = 2, name = "Mushroom risotto" },
+    new { id = 1, name = "Tomato soup", ingredients = new[] { "Tomatoes", "Onion", "Garlic", "Salt" } },
+    new { id = 2, name = "Mushroom risotto", ingredients = new[] { "Rice", "Mushrooms", "Parmesan", "Butter" } },
 };
 var deletedIdsPath = Path.Combine(app.Environment.ContentRootPath, ".dishrating-deleted-ids.json");
 var deletedIds = LoadDeletedIds(deletedIdsPath);
@@ -19,6 +19,15 @@ app.MapGet("/api/dishes", () =>
     lock (dishesLock)
     {
         return dishes.ToArray();
+    }
+});
+
+app.MapGet("/api/dishes/{id:int}", (int id) =>
+{
+    lock (dishesLock)
+    {
+        var dish = dishes.FirstOrDefault(d => d.id == id);
+        return dish is null ? Results.NotFound() : Results.Ok(dish);
     }
 });
 
