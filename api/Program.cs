@@ -5,8 +5,8 @@ var app = builder.Build();
 
 var seedDishes = new[]
 {
-    new { id = 1, name = "Tomato soup" },
-    new { id = 2, name = "Mushroom risotto" },
+    new Dish { id = 1, name = "Tomato soup", likes = 0 },
+    new Dish { id = 2, name = "Mushroom risotto", likes = 0 },
 };
 var deletedIdsPath = Path.Combine(app.Environment.ContentRootPath, ".dishrating-deleted-ids.json");
 var deletedIds = LoadDeletedIds(deletedIdsPath);
@@ -18,7 +18,22 @@ app.MapGet("/api/dishes", () =>
 {
     lock (dishesLock)
     {
-        return dishes.ToArray();
+        return dishes.Select(d => new { d.id, d.name, d.likes }).ToArray();
+    }
+});
+
+app.MapPost("/api/dishes/{id:int}/like", (int id) =>
+{
+    lock (dishesLock)
+    {
+        var dish = dishes.FirstOrDefault(d => d.id == id);
+        if (dish is null)
+        {
+            return Results.NotFound();
+        }
+
+        dish.likes++;
+        return Results.Ok(new { dish.id, dish.likes });
     }
 });
 
@@ -56,4 +71,11 @@ static HashSet<int> LoadDeletedIds(string path)
     {
         return new HashSet<int>();
     }
+}
+
+class Dish
+{
+    public int id { get; set; }
+    public string name { get; set; } = "";
+    public int likes { get; set; }
 }
