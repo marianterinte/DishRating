@@ -1,11 +1,105 @@
+using System.Collections.Concurrent;
+using System.Text.Json.Serialization;
+
 var builder = WebApplication.CreateBuilder(args);
+
 var app = builder.Build();
 
 app.MapGet("/api/health", () => new { status = "ok" });
-app.MapGet("/api/dishes", () => new[]
+
+var dishes = new ConcurrentDictionary<int, Dish>(
+    new[]
+    {
+        new Dish { Id = 1, Name = "Tomato soup" },
+        new Dish { Id = 2, Name = "Mushroom risotto" },
+    }.ToDictionary(d => d.Id, d => d)
+);
+
+app.MapGet("/api/dishes", () =>
 {
-    new { id = 1, name = "Tomato soup" },
-    new { id = 2, name = "Mushroom risotto" },
+    // Preserve API list objects as supplied by the server; rating is optional.
+    return dishes.Values
+        .OrderBy(d => d.Id)
+        .Select(d => new DishListItem
+        {
+            Id = d.Id,
+            Name = d.Name,
+            Rating = d.RatingAverage
+        });
+});
+
+app.MapPost("/api/dishes/{id:int}/rating", (int id, RatingRequest request) =>
+{
+    if (request is null)
+    {
+        return Results.BadRequest(new { error = "Rating payload is required." });
+    }
+
+    if (request.Rating is null)
+    {
+        return Results.BadRequest(new { error = "Rating value is required." });
+    }
+
+    var value = request.Rating.Value;
+    if (value < 0 || value > 5)
+    {
+        return Results.BadRequest(new { error = "Rating must be between 0 and 5." });
+    }
+
+    if (!dishes.TryGetValue(id, out var dish))
+    {
+        return Results.NotFound(new { error = "Dish not found." });
+    }
+
+    // For this demo, treat rating as a simple user-specific value updating the average directly.
+    dish.RatingAverage = value;
+
+    return Results.Ok(new
+    {
+        id = dish.Id,
+        name = dish.Name,
+        rating = dish.RatingAverage,
+    });
+});
+
+app.MapDelete("/api/dishes/{id:int}", (int id) =>
+{
+    if (!dishes.TryRemove(id, out _))
+    {
+        return Results.NotFound();
+    }
+
+    return Results.NoContent();
 });
 
 app.Run();
+
+public class Dish
+{
+    public int Id { get; set; }
+
+    public string Name { get; set; } = string.Empty;
+
+    // Store the current average rating for the dish. Nullable to allow "no rating yet".
+    public double? RatingAverage { get; set; }
+}
+
+public class DishListItem
+{
+    [JsonPropertyName("id")]
+    public int Id { get; set; }
+
+    [JsonPropertyName("name")]
+    public string Name { get; set; } = string.Empty;
+
+    // Optional numeric rating field (0-5). May be omitted by clients.
+    [JsonPropertyName("rating")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double? Rating { get; set; }
+}
+
+public class RatingRequest
+{
+    [JsonPropertyName("rating")]
+    public double? Rating { get; set; }
+}
