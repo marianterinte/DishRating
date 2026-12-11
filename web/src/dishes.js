@@ -34,3 +34,50 @@ export async function createDish(name, fetcher = fetch) {
   }
   return dish
 }
+
+export async function loadDishComments(id, fetcher = fetch) {
+  const response = await fetcher(`/api/dishes/${encodeURIComponent(id)}/comments`)
+  if (!response.ok) {
+    let message = 'The comments could not be loaded.'
+    try {
+      const data = await response.json()
+      if (data && typeof data.error === 'string') {
+        message = data.error
+      }
+    } catch {
+    }
+    throw new Error(message)
+  }
+  const comments = await response.json()
+  if (!Array.isArray(comments)) throw new Error('The API returned an invalid comment list.')
+  for (const comment of comments) {
+    if (!comment || typeof comment.text !== 'string') {
+      throw new Error('The API returned an invalid comment list.')
+    }
+  }
+  return comments
+}
+
+export async function addDishComment(id, text, fetcher = fetch) {
+  const response = await fetcher(`/api/dishes/${encodeURIComponent(id)}/comments`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text })
+  })
+  if (!response.ok) {
+    let message = 'The comment could not be added.'
+    try {
+      const data = await response.json()
+      if (data && typeof data.error === 'string') {
+        message = data.error
+      }
+    } catch {
+    }
+    throw new Error(message)
+  }
+  const comment = await response.json()
+  if (!comment || typeof comment.text !== 'string') {
+    throw new Error('The API returned an invalid comment.')
+  }
+  return comment
+}
