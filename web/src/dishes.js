@@ -6,6 +6,14 @@ export async function loadDishes(fetcher = fetch) {
   return dishes
 }
 
+export async function loadDish(id, fetcher = fetch) {
+  const response = await fetcher(`/api/dishes/${encodeURIComponent(id)}`)
+  if (!response.ok) throw new Error('The dish could not be loaded.')
+  const dish = await response.json()
+  if (!dish || typeof dish !== 'object') throw new Error('The API returned an invalid dish.')
+  return dish
+}
+
 export async function deleteDish(id, fetcher = fetch) {
   const response = await fetcher(`/api/dishes/${encodeURIComponent(id)}`, { method: 'DELETE' })
   if (!response.ok) throw new Error('The dish could not be deleted.')
