@@ -5,8 +5,3 @@ export async function loadDishes(fetcher = fetch) {
   if (!Array.isArray(dishes)) throw new Error('The API returned an invalid dish list.')
   return dishes
 }
-
-export async function deleteDish(id, fetcher = fetch) {
-  const response = await fetcher(`/api/dishes/${encodeURIComponent(id)}`, { method: 'DELETE' })
-  if (!response.ok) throw new Error('The dish could not be deleted.')
-}
