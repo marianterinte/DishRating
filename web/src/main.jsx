@@ -9,12 +9,15 @@ function App() {
   const [deleteError, setDeleteError] = useState('')
 
   useEffect(() => {
+    if (dishes !== null || failed) return
+
     const abort = new AbortController()
-    loadDishes(path => fetch(path, { signal: abort.signal })).then(setDishes, () => {
-      if (!abort.signal.aborted) setFailed(true)
-    })
+    loadDishes(path => fetch(path, { signal: abort.signal }))
+      .then(setDishes, () => {
+        if (!abort.signal.aborted) setFailed(true)
+      })
     return () => abort.abort()
-  }, [])
+  }, [dishes, failed])
 
   async function handleDelete(dish) {
     setDeletingId(dish.id)
@@ -39,7 +42,8 @@ function App() {
         <button type="button" aria-label={`Delete ${dish.name}`} disabled={deletingId !== null} onClick={() => handleDelete(dish)}>
           {deletingId === dish.id ? 'Deleting.' : 'Delete'}
         </button>
-      </li>)}</ul>}
+      </li>)}
+    </ul>}
   </main>
 }
 
