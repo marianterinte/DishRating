@@ -15,6 +15,8 @@ var dishes = new ConcurrentDictionary<int, Dish>(
     }.ToDictionary(d => d.Id, d => d)
 );
 
+var nextDishId = dishes.Keys.DefaultIfEmpty(0).Max() + 1;
+
 app.MapGet("/api/dishes", () =>
 {
     // Preserve API list objects as supplied by the server; rating is optional.
@@ -26,6 +28,34 @@ app.MapGet("/api/dishes", () =>
             Name = d.Name,
             Rating = d.RatingAverage
         });
+});
+
+app.MapPost("/api/dishes", (DishCreateRequest? request) =>
+{
+    if (request is null || string.IsNullOrWhiteSpace(request.Name))
+    {
+        return Results.BadRequest(new { error = "Dish name is required." });
+    }
+
+    var id = Interlocked.Increment(ref nextDishId) - 1;
+
+    var dish = new Dish
+    {
+        Id = id,
+        Name = request.Name.Trim(),
+    };
+
+    if (!dishes.TryAdd(dish.Id, dish))
+    {
+        return Results.StatusCode(500);
+    }
+
+    return Results.Ok(new DishListItem
+    {
+        Id = dish.Id,
+        Name = dish.Name,
+        Rating = dish.RatingAverage,
+    });
 });
 
 app.MapPost("/api/dishes/{id:int}/rating", (int id, RatingRequest request) =>
@@ -102,4 +132,10 @@ public class RatingRequest
 {
     [JsonPropertyName("rating")]
     public double? Rating { get; set; }
+}
+
+public class DishCreateRequest
+{
+    [JsonPropertyName("name")]
+    public string Name { get; set; } = string.Empty;
 }
