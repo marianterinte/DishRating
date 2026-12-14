@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { loadDishes } from './dishes.js'
+import { loadDishes, createDish } from './dishes.js'
 
 function StarRating({ value, onChange, 'aria-label': ariaLabel }) {
   const [hover, setHover] = useState(null)
@@ -43,6 +43,9 @@ function App() {
   const [dishes, setDishes] = useState(null)
   const [failed, setFailed] = useState(false)
   const [ratingError, setRatingError] = useState(null)
+  const [newDishName, setNewDishName] = useState('')
+  const [createError, setCreateError] = useState(null)
+  const [isCreating, setIsCreating] = useState(false)
 
   useEffect(() => {
     const abort = new AbortController()
@@ -86,9 +89,43 @@ function App() {
     }
   }
 
+  async function handleAddDish(event) {
+    event.preventDefault()
+    const trimmed = newDishName.trim()
+    if (!trimmed) {
+      setCreateError('Dish name is required.')
+      return
+    }
+    setCreateError(null)
+    setIsCreating(true)
+    try {
+      const created = await createDish(trimmed)
+      setDishes(current => (current ? [...current, created] : [created]))
+      setNewDishName('')
+    } catch (error) {
+      setCreateError(error?.message || 'The dish could not be created.')
+    } finally {
+      setIsCreating(false)
+    }
+  }
+
   return <main>
     <h1>DishRating</h1>
     <h2>Dishes</h2>
+    <form onSubmit={handleAddDish} style={{ marginBottom: '1rem' }}>
+      <label>
+        Dish name{' '}
+        <input
+          type="text"
+          value={newDishName}
+          onChange={event => setNewDishName(event.target.value)}
+        />
+      </label>{' '}
+      <button type="submit" disabled={isCreating}>
+        {isCreating ? 'Adding.' : 'Add Dish'}
+      </button>
+      {createError && <p role="alert">{createError}</p>}
+    </form>
     {failed ? <p role="alert">The dishes could not be loaded.</p> : dishes === null ? <p role="status">Loading dishes.</p>
       : dishes.length === 0 ? <p>No dishes yet.</p> : <>
         {ratingError && <p role="alert">{ratingError}</p>}
