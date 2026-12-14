@@ -15,3 +15,15 @@ export async function createDish(name, fetcher = fetch) {
   if (!response.ok) throw new Error('The dish could not be created.')
   return response.json()
 }
+
+export async function deleteDish(id, fetcher = fetch) {
+  const response = await fetcher(`/api/dishes/${id}`, {
+    method: 'DELETE',
+  })
+  if (response.status === 404) {
+    throw new Error('The dish was not found.')
+  }
+  if (!response.ok) {
+    throw new Error('The dish could not be deleted.')
+  }
+}
