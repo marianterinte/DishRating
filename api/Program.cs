@@ -96,7 +96,7 @@ app.MapDelete("/api/dishes/{id:int}", (int id) =>
 {
     if (!dishes.TryRemove(id, out _))
     {
-        return Results.NotFound();
+        return Results.NotFound(new { error = "Dish not found." });
     }
 
     return Results.NoContent();

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { loadDishes, createDish } from './dishes.js'
+import { loadDishes, createDish, deleteDish } from './dishes.js'
 
 function StarRating({ value, onChange, 'aria-label': ariaLabel }) {
   const [hover, setHover] = useState(null)
@@ -46,6 +46,7 @@ function App() {
   const [newDishName, setNewDishName] = useState('')
   const [createError, setCreateError] = useState(null)
   const [isCreating, setIsCreating] = useState(false)
+  const [deleteError, setDeleteError] = useState(null)
 
   useEffect(() => {
     const abort = new AbortController()
@@ -109,6 +110,16 @@ function App() {
     }
   }
 
+  async function handleDeleteDish(id) {
+    setDeleteError(null)
+    try {
+      await deleteDish(id)
+      setDishes(current => current.filter(dish => dish.id !== id))
+    } catch (error) {
+      setDeleteError(error?.message || 'The dish could not be deleted.')
+    }
+  }
+
   return <main>
     <h1>DishRating</h1>
     <h2>Dishes</h2>
@@ -129,6 +140,7 @@ function App() {
     {failed ? <p role="alert">The dishes could not be loaded.</p> : dishes === null ? <p role="status">Loading dishes.</p>
       : dishes.length === 0 ? <p>No dishes yet.</p> : <>
         {ratingError && <p role="alert">{ratingError}</p>}
+        {deleteError && <p role="alert">{deleteError}</p>}
         <ul>{dishes.map(dish => {
           const ratingValue = typeof dish.rating === 'number' ? dish.rating : 0
           return (
@@ -138,7 +150,10 @@ function App() {
                 value={ratingValue}
                 onChange={value => handleRatingChange(dish.id, value)}
                 aria-label={`Rating for ${dish.name}: ${ratingValue} out of 5`}
-              />
+              />{' '}
+              <button type="button" onClick={() => handleDeleteDish(dish.id)}>
+                Delete
+              </button>
             </li>
           )
         })}</ul>
