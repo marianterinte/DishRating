@@ -30,6 +30,23 @@ app.MapGet("/api/dishes", () =>
         });
 });
 
+app.MapGet("/api/dishes/{id:int}", (int id) =>
+{
+    if (!dishes.TryGetValue(id, out var dish))
+    {
+        return Results.NotFound(new { error = "Dish not found." });
+    }
+
+    return Results.Ok(new DishDetails
+    {
+        Id = dish.Id,
+        Name = dish.Name,
+        Description = dish.Description,
+        ImageUrl = dish.ImageUrl,
+        Rating = dish.RatingAverage,
+    });
+});
+
 app.MapPost("/api/dishes", (DishCreateRequest? request) =>
 {
     if (request is null || string.IsNullOrWhiteSpace(request.Name))
@@ -112,6 +129,10 @@ public class Dish
 
     // Store the current average rating for the dish. Nullable to allow "no rating yet".
     public double? RatingAverage { get; set; }
+
+    public string? Description { get; set; }
+
+    public string? ImageUrl { get; set; }
 }
 
 public class DishListItem
@@ -123,6 +144,27 @@ public class DishListItem
     public string Name { get; set; } = string.Empty;
 
     // Optional numeric rating field (0-5). May be omitted by clients.
+    [JsonPropertyName("rating")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double? Rating { get; set; }
+}
+
+public class DishDetails
+{
+    [JsonPropertyName("id")]
+    public int Id { get; set; }
+
+    [JsonPropertyName("name")]
+    public string Name { get; set; } = string.Empty;
+
+    [JsonPropertyName("description")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Description { get; set; }
+
+    [JsonPropertyName("imageUrl")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? ImageUrl { get; set; }
+
     [JsonPropertyName("rating")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public double? Rating { get; set; }
