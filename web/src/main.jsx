@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { loadDishes, createDish, deleteDish } from './dishes.js'
+import { loadDishes, loadDish, createDish, deleteDish } from './dishes.js'
 
 const FALLBACK_IMAGE = '/images/dish-fallback.png'
 
@@ -29,7 +29,7 @@ function StarRating({ value, onChange, 'aria-label': ariaLabel }) {
           fontSize: '1.2rem',
         }}
       >
-        ?
+        ★
       </button>
     )
   }
@@ -41,7 +41,7 @@ function StarRating({ value, onChange, 'aria-label': ariaLabel }) {
   )
 }
 
-function DishCard({ dish, onRatingChange, onDelete }) {
+function DishCard({ dish, onRatingChange, onDelete, onOpenDetails }) {
   const ratingValue = typeof dish.rating === 'number' ? dish.rating : 0
   const [imageError, setImageError] = useState(false)
 
@@ -64,144 +64,338 @@ function DishCard({ dish, onRatingChange, onDelete }) {
         boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
       }}
     >
-      <div
+      <button
+        type="button"
+        onClick={onOpenDetails}
         style={{
-          flex: '0 0 96px',
-          maxWidth: '96px',
-          alignSelf: 'flex-start',
+          all: 'unset',
+          display: 'flex',
+          flexDirection: 'row',
+          gap: '1rem',
+          cursor: 'pointer',
+          flex: '1 1 auto',
         }}
+        aria-label={`View details for ${dish.name}`}
       >
-        <figure
+        <div
           style={{
-            margin: 0,
-            position: 'relative',
-            width: '100%',
-            paddingBottom: '75%',
-            overflow: 'hidden',
-            borderRadius: '0.5rem',
-            backgroundColor: '#f3f4f6',
+            flex: '0 0 96px',
+            maxWidth: '96px',
+            alignSelf: 'flex-start',
           }}
         >
-          <img
-            src={imageSrc}
-            alt={isFallback ? `Placeholder image for ${dish.name}` : dish.name}
-            onError={() => setImageError(true)}
+          <figure
             style={{
-              position: 'absolute',
-              inset: 0,
+              margin: 0,
+              position: 'relative',
               width: '100%',
-              height: '100%',
-              objectFit: 'cover',
-              display: 'block',
+              paddingBottom: '75%',
+              overflow: 'hidden',
+              borderRadius: '0.5rem',
+              backgroundColor: '#f3f4f6',
             }}
-          />
-          {isFallback && (
-            <figcaption
+          >
+            <img
+              src={imageSrc}
+              alt={isFallback ? `Placeholder image for ${dish.name}` : dish.name}
+              onError={() => setImageError(true)}
               style={{
                 position: 'absolute',
-                insetInline: 0,
-                bottom: 0,
-                padding: '0.15rem 0.35rem',
-                fontSize: '0.65rem',
-                lineHeight: 1.2,
-                textAlign: 'center',
-                color: '#4b5563',
-                background: 'linear-gradient(to top, rgba(243,244,246,0.95), transparent)',
+                inset: 0,
+                width: '100%',
+                height: '100%',
+                objectFit: 'cover',
+                display: 'block',
               }}
-            >
-              Placeholder image
-            </figcaption>
-          )}
-        </figure>
-      </div>
-
-      <div
-        style={{
-          flex: '1 1 auto',
-          minWidth: 0,
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '0.35rem',
-        }}
-      >
-        <header
-          style={{
-            display: 'flex',
-            alignItems: 'flex-start',
-            gap: '0.5rem',
-          }}
-        >
-          <h3
-            style={{
-              margin: 0,
-              fontSize: '1rem',
-              lineHeight: 1.3,
-              fontWeight: 600,
-              color: '#111827',
-              flex: '1 1 auto',
-              wordBreak: 'break-word',
-            }}
-          >
-            {dish.name}
-          </h3>
-          <button
-            type="button"
-            onClick={onDelete}
-            style={{
-              marginLeft: 'auto',
-              borderRadius: '999px',
-              border: '1px solid #fee2e2',
-              padding: '0.15rem 0.6rem',
-              fontSize: '0.75rem',
-              lineHeight: 1.4,
-              backgroundColor: '#fef2f2',
-              color: '#b91c1c',
-              cursor: 'pointer',
-            }}
-          >
-            Delete
-          </button>
-        </header>
-
-        {hasDescription && (
-          <p
-            style={{
-              margin: 0,
-              fontSize: '0.85rem',
-              lineHeight: 1.5,
-              color: '#4b5563',
-            }}
-          >
-            {dish.description}
-          </p>
-        )}
+            />
+            {isFallback && (
+              <figcaption
+                style={{
+                  position: 'absolute',
+                  insetInline: 0,
+                  bottom: 0,
+                  padding: '0.15rem 0.35rem',
+                  fontSize: '0.65rem',
+                  lineHeight: 1.2,
+                  textAlign: 'center',
+                  color: '#4b5563',
+                  background: 'linear-gradient(to top, rgba(243,244,246,0.95), transparent)',
+                }}
+              >
+                Placeholder image
+              </figcaption>
+            )}
+          </figure>
+        </div>
 
         <div
           style={{
-            marginTop: '0.15rem',
+            flex: '1 1 auto',
+            minWidth: 0,
             display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '0.75rem',
+            flexDirection: 'column',
+            gap: '0.35rem',
           }}
         >
-          <StarRating
-            value={ratingValue}
-            onChange={(value) => onRatingChange(value)}
-            aria-label={`Rating for ${dish.name}: ${ratingValue} out of 5`}
-          />
-          <span
+          <header
             style={{
-              fontSize: '0.75rem',
-              color: '#6b7280',
-              whiteSpace: 'nowrap',
+              display: 'flex',
+              alignItems: 'flex-start',
+              gap: '0.5rem',
             }}
           >
-            {typeof dish.rating === 'number' ? `${dish.rating.toFixed(1)} / 5` : 'Not rated yet'}
-          </span>
+            <h3
+              style={{
+                margin: 0,
+                fontSize: '1rem',
+                lineHeight: 1.3,
+                fontWeight: 600,
+                color: '#111827',
+                flex: '1 1 auto',
+                wordBreak: 'break-word',
+              }}
+            >
+              {dish.name}
+            </h3>
+          </header>
+
+          {hasDescription && (
+            <p
+              style={{
+                margin: 0,
+                fontSize: '0.85rem',
+                lineHeight: 1.5,
+                color: '#4b5563',
+              }}
+            >
+              {dish.description}
+            </p>
+          )}
+
+          <div
+            style={{
+              marginTop: '0.15rem',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '0.75rem',
+            }}
+          >
+            <StarRating
+              value={ratingValue}
+              onChange={(value) => onRatingChange(value)}
+              aria-label={`Rating for ${dish.name}: ${ratingValue} out of 5`}
+            />
+            <span
+              style={{
+                fontSize: '0.75rem',
+                color: '#6b7280',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              {typeof dish.rating === 'number' ? `${dish.rating.toFixed(1)} / 5` : 'Not rated yet'}
+            </span>
+          </div>
         </div>
-      </div>
+      </button>
+
+      <button
+        type="button"
+        onClick={onDelete}
+        style={{
+          marginLeft: '0.5rem',
+          borderRadius: '999px',
+          border: '1px solid #fee2e2',
+          padding: '0.15rem 0.6rem',
+          fontSize: '0.75rem',
+          lineHeight: 1.4,
+          backgroundColor: '#fef2f2',
+          color: '#b91c1c',
+          cursor: 'pointer',
+          alignSelf: 'flex-start',
+        }}
+      >
+        Delete
+      </button>
     </article>
+  )
+}
+
+function DishDetails({ dish, onBack }) {
+  const [imageError, setImageError] = useState(false)
+
+  const hasDescription = typeof dish.description === 'string' && dish.description.trim() !== ''
+  const hasImage = typeof dish.imageUrl === 'string' && dish.imageUrl.trim() !== ''
+  const ratingValue = typeof dish.rating === 'number' ? dish.rating : 0
+
+  const imageSrc = !imageError && hasImage ? dish.imageUrl : FALLBACK_IMAGE
+  const isFallback = imageError || !hasImage
+
+  return (
+    <section aria-label="Dish details">
+      <button
+        type="button"
+        onClick={onBack}
+        style={{
+          marginBottom: '0.75rem',
+          borderRadius: '999px',
+          border: '1px solid #e5e7eb',
+          padding: '0.25rem 0.7rem',
+          fontSize: '0.8rem',
+          backgroundColor: '#f9fafb',
+          color: '#374151',
+          cursor: 'pointer',
+        }}
+      >
+        ← Back to dishes
+      </button>
+
+      <article
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '1rem',
+        }}
+      >
+        <header>
+          <h2
+            style={{
+              margin: 0,
+              fontSize: '1.4rem',
+              lineHeight: 1.3,
+              fontWeight: 600,
+              color: '#111827',
+            }}
+          >
+            {dish.name}
+          </h2>
+        </header>
+
+        <div
+          style={{
+            display: 'flex',
+            flexDirection: 'row',
+            gap: '1rem',
+            alignItems: 'flex-start',
+            flexWrap: 'wrap',
+          }}
+        >
+          <div
+            style={{
+              flex: '0 0 220px',
+              maxWidth: '260px',
+            }}
+          >
+            <figure
+              style={{
+                margin: 0,
+                position: 'relative',
+                width: '100%',
+                paddingBottom: '75%',
+                overflow: 'hidden',
+                borderRadius: '0.75rem',
+                backgroundColor: '#f3f4f6',
+              }}
+            >
+              <img
+                src={imageSrc}
+                alt={isFallback ? `Placeholder image for ${dish.name}` : dish.name}
+                onError={() => setImageError(true)}
+                style={{
+                  position: 'absolute',
+                  inset: 0,
+                  width: '100%',
+                  height: '100%',
+                  objectFit: 'cover',
+                  display: 'block',
+                }}
+              />
+              {isFallback && (
+                <figcaption
+                  style={{
+                    position: 'absolute',
+                    insetInline: 0,
+                    bottom: 0,
+                    padding: '0.25rem 0.5rem',
+                    fontSize: '0.7rem',
+                    lineHeight: 1.3,
+                    textAlign: 'center',
+                    color: '#4b5563',
+                    background: 'linear-gradient(to top, rgba(243,244,246,0.95), transparent)',
+                  }}
+                >
+                  Placeholder image
+                </figcaption>
+              )}
+            </figure>
+          </div>
+
+          <div
+            style={{
+              flex: '1 1 200px',
+              minWidth: 0,
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '0.75rem',
+            }}
+          >
+            {hasDescription && (
+              <section aria-label="Description">
+                <h3
+                  style={{
+                    margin: '0 0 0.25rem',
+                    fontSize: '1rem',
+                    fontWeight: 600,
+                    color: '#111827',
+                  }}
+                >
+                  Description
+                </h3>
+                <p
+                  style={{
+                    margin: 0,
+                    fontSize: '0.9rem',
+                    lineHeight: 1.6,
+                    color: '#4b5563',
+                  }}
+                >
+                  {dish.description}
+                </p>
+              </section>
+            )}
+
+            <section aria-label="Rating">
+              <h3
+                style={{
+                  margin: '0 0 0.25rem',
+                  fontSize: '1rem',
+                  fontWeight: 600,
+                  color: '#111827',
+                }}
+              >
+                Rating
+              </h3>
+              <p
+                style={{
+                  margin: 0,
+                  fontSize: '0.9rem',
+                  color: '#4b5563',
+                }}
+              >
+                {typeof dish.rating === 'number'
+                  ? `${dish.rating.toFixed(1)} / 5`
+                  : 'Not rated yet'}
+              </p>
+              <StarRating
+                value={ratingValue}
+                onChange={() => {}}
+                aria-label={`Average rating for ${dish.name}: ${ratingValue} out of 5`}
+              />
+            </section>
+          </div>
+        </div>
+      </article>
+    </section>
   )
 }
 
@@ -213,6 +407,10 @@ function App() {
   const [createError, setCreateError] = useState(null)
   const [isCreating, setIsCreating] = useState(false)
   const [deleteError, setDeleteError] = useState(null)
+  const [selectedDishId, setSelectedDishId] = useState(null)
+  const [selectedDish, setSelectedDish] = useState(null)
+  const [detailsError, setDetailsError] = useState(null)
+  const [detailsLoading, setDetailsLoading] = useState(false)
 
   useEffect(() => {
     const abort = new AbortController()
@@ -224,6 +422,36 @@ function App() {
     )
     return () => abort.abort()
   }, [])
+
+  useEffect(() => {
+    if (selectedDishId == null) {
+      setSelectedDish(null)
+      setDetailsError(null)
+      setDetailsLoading(false)
+      return
+    }
+
+    setDetailsError(null)
+    setDetailsLoading(true)
+    const abort = new AbortController()
+
+    loadDish(selectedDishId, (path) => fetch(path, { signal: abort.signal })).then(
+      (data) => {
+        if (!abort.signal.aborted) {
+          setSelectedDish(data)
+          setDetailsLoading(false)
+        }
+      },
+      (error) => {
+        if (!abort.signal.aborted) {
+          setDetailsError(error?.message || 'The dish could not be loaded.')
+          setDetailsLoading(false)
+        }
+      }
+    )
+
+    return () => abort.abort()
+  }, [selectedDishId])
 
   async function handleRatingChange(dishId, rating) {
     setRatingError(null)
@@ -254,6 +482,11 @@ function App() {
           dish.id === dishId ? { ...dish, rating: updated.rating } : dish
         )
       )
+      if (selectedDish && selectedDish.id === dishId) {
+        setSelectedDish((current) =>
+          current ? { ...current, rating: updated.rating } : current
+        )
+      }
     } catch {
       setRatingError('The rating could not be saved.')
     }
@@ -284,20 +517,31 @@ function App() {
     try {
       await deleteDish(id)
       setDishes((current) => current.filter((dish) => dish.id !== id))
+      if (selectedDishId === id) {
+        setSelectedDishId(null)
+      }
     } catch (error) {
       setDeleteError(error?.message || 'The dish could not be deleted.')
     }
   }
 
-  let content
+  function handleOpenDetails(id) {
+    setSelectedDishId(id)
+  }
+
+  function handleBackFromDetails() {
+    setSelectedDishId(null)
+  }
+
+  let listContent
   if (failed) {
-    content = <p role="alert">The dishes could not be loaded.</p>
+    listContent = <p role="alert">The dishes could not be loaded.</p>
   } else if (dishes === null) {
-    content = <p role="status">Loading dishes.</p>
+    listContent = <p role="status">Loading dishes.</p>
   } else if (dishes.length === 0) {
-    content = <p>No dishes available.</p>
+    listContent = <p>No dishes available.</p>
   } else {
-    content = (
+    listContent = (
       <>
         {ratingError && <p role="alert">{ratingError}</p>}
         {deleteError && <p role="alert">{deleteError}</p>}
@@ -326,6 +570,7 @@ function App() {
                   dish={dish}
                   onRatingChange={(value) => handleRatingChange(dish.id, value)}
                   onDelete={() => handleDeleteDish(dish.id)}
+                  onOpenDetails={() => handleOpenDetails(dish.id)}
                 />
               </li>
             ))}
@@ -333,6 +578,22 @@ function App() {
         </section>
       </>
     )
+  }
+
+  let detailsContent = null
+  if (selectedDishId != null) {
+    if (detailsLoading) {
+      detailsContent = <p role="status">Loading dish details.</p>
+    } else if (detailsError) {
+      detailsContent = <p role="alert">{detailsError}</p>
+    } else if (selectedDish) {
+      detailsContent = (
+        <DishDetails
+          dish={selectedDish}
+          onBack={handleBackFromDetails}
+        />
+      )
+    }
   }
 
   return (
@@ -474,7 +735,7 @@ function App() {
           )}
         </section>
 
-        {content}
+        {selectedDishId == null ? listContent : detailsContent}
       </div>
     </main>
   )

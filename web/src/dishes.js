@@ -6,6 +6,15 @@ export async function loadDishes(fetcher = fetch) {
   return dishes
 }
 
+export async function loadDish(id, fetcher = fetch) {
+  const response = await fetcher(`/api/dishes/${id}`)
+  if (response.status === 404) {
+    throw new Error('The dish was not found.')
+  }
+  if (!response.ok) throw new Error('The dish could not be loaded.')
+  return response.json()
+}
+
 export async function createDish(name, fetcher = fetch) {
   const response = await fetcher('/api/dishes', {
     method: 'POST',
